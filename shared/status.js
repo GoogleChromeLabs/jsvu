@@ -25,7 +25,12 @@ const getStatus = () => {
 	try {
 		// Upgrade existing, old installations.
 		fs.mkdirSync(jsvuBinPath, { recursive: true });
-		return require(statusFilePath);
+		const data = fs.readFileSync(statusFilePath, 'utf8');
+		const status = JSON.parse(data);
+		if (status && typeof status === 'object' && !Array.isArray(status)) {
+			return status;
+		}
+		return {};
 	} catch (error) {
 		return {};
 	}

@@ -13,11 +13,13 @@
 
 'use strict';
 
+const { assertValidEngineId } = require('../shared/engines.js');
 const { setStatus } = require('../shared/status.js');
 const log = require('../shared/log.js');
 const download = require('../shared/download.js');
 
 const installSpecificEngineVersion = async ({ status, name, id, alias }) => {
+	assertValidEngineId(id);
 
 	const getSpecificVersion = require(`../engines/${id}/get-specific-version.js`);
 	const predictUrl = require(`../engines/${id}/predict-url.js`);
