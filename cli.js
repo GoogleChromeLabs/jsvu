@@ -21,8 +21,17 @@ const inquirer = require('inquirer');
 const updateNotifier = require('update-notifier');
 
 const pkg = require('./package.json');
+const {
+	engineChoices,
+	validEngineIds,
+	isValidEngineId,
+	loadEngine,
+} = require('./shared/engines.js');
 const log = require('./shared/log.js');
 const { getStatus, setStatus } = require('./shared/status.js');
+
+const CHAKRA_DEPRECATION_WARNING =
+	'Chakra is no longer supported. https://github.com/GoogleChromeLabs/jsvu/issues/160';
 
 const getPlatform = () => {
 	const platform = os.platform();
@@ -47,6 +56,12 @@ const osChoices = [
 	{ name: 'Windows 32-bit',   value: 'win32'    },
 	{ name: 'Windows 64-bit',   value: 'win64'    },
 ];
+
+const validOsIds = new Set(osChoices.map((choice) => choice.value));
+
+const isValidOsId = (value) => {
+	return typeof value === 'string' && validOsIds.has(value);
+};
 
 const guessOs = () => {
 	const platform = getPlatform();
@@ -76,49 +91,6 @@ const promptOs = () => {
 	});
 };
 
-const engineChoices = [
-	{
-		name: 'GraalJS',
-		value: 'graaljs',
-		checked: true,
-	},
-	{
-		name: 'Hermes',
-		value: 'hermes',
-		checked: true,
-	},
-	{
-		name: 'JavaScriptCore',
-		value: 'javascriptcore',
-		checked: true,
-	},
-	{
-		name: 'QuickJS',
-		value: 'quickjs',
-		checked: true,
-	},
-	{
-		name: 'SpiderMonkey',
-		value: 'spidermonkey',
-		checked: true,
-	},
-	{
-		name: 'V8',
-		value: 'v8',
-		checked: true,
-	},
-	{
-		name: 'V8 debug',
-		value: 'v8-debug',
-		checked: false,
-	},
-	{
-		name: 'XS',
-		value: 'xs',
-		checked: true,
-	},
-];
-
 const promptEngines = () => {
 	return inquirer.prompt({
 		name: 'step',
@@ -142,18 +114,25 @@ const promptEngines = () => {
 	const args = process.argv.slice(2);
 	for (const arg of args) {
 		if (arg.startsWith('--os=')) {
-			const os = arg.split('=')[1];
+			const os = arg.slice('--os='.length);
 			status.os = os === 'default' ? guessOs() : os;
 		}
 		else if (arg.startsWith('--engines=')) {
-			const enginesArg = arg.split('=')[1];
+			const enginesArg = arg.slice('--engines='.length);
 			const engines = enginesArg === 'all' ?
-				engineChoices.filter(choice => choice.checked).map(choice => choice.value) :
+				engineChoices.filter((choice) => choice.checked).map((choice) => choice.value) :
 				enginesArg.split(',');
 			status.engines = engines;
 		}
 		else if (arg.includes('@')) {
-			const [engine, version] = arg.split('@');
+			const separatorIndex = arg.indexOf('@');
+			const engine = arg.slice(0, separatorIndex);
+			const version = arg.slice(separatorIndex + 1);
+			if (!engine || !version) {
+				log.failure(`Invalid engine@version argument: ${JSON.stringify(arg)}.`);
+				process.exitCode = 1;
+				return;
+			}
 			status.engine = engine;
 			status.version = version;
 		}
@@ -163,11 +142,65 @@ const promptEngines = () => {
 				console.error('\nUnrecognized argument: ' + JSON.stringify(arg) + '\n');
 			}
 			console.log('[<engine>@<version>]');
-			console.log(`[--os={${ osChoices.map(choice => choice.value).join(',') },default}]`);
-			console.log(`[--engines={${ engineChoices.map(choice => choice.value).join(',') }},…]`);
+			console.log(`[--os={${ osChoices.map((choice) => choice.value).join(',') },default}]`);
+			console.log(`[--engines={${ engineChoices.map((choice) => choice.value).join(',') }},…]`);
 
 			console.log('\nComplete documentation is online:');
 			console.log('https://github.com/GoogleChromeLabs/jsvu#readme');
+			return;
+		}
+	}
+
+	if (status.os !== undefined && !isValidOsId(status.os)) {
+		log.failure(
+			`Invalid OS: ${JSON.stringify(status.os)}. Valid values are: ${
+				[...validOsIds].join(', ')
+			}.`
+		);
+		process.exitCode = 1;
+		return;
+	}
+
+	if (status.engine !== undefined) {
+		if (status.engine === 'chakra') {
+			console.warn(CHAKRA_DEPRECATION_WARNING);
+			process.exitCode = 1;
+			return;
+		}
+		if (!isValidEngineId(status.engine)) {
+			log.failure(
+				`Unknown JavaScript engine: ${JSON.stringify(status.engine)}. ` +
+				`Valid engines are: ${[...validEngineIds].join(', ')}.`
+			);
+			process.exitCode = 1;
+			return;
+		}
+	}
+
+	if (status.version !== undefined && typeof status.version !== 'string') {
+		log.failure(`Invalid version: ${JSON.stringify(status.version)}.`);
+		process.exitCode = 1;
+		return;
+	}
+
+	if (status.engines !== undefined) {
+		if (!Array.isArray(status.engines)) {
+			log.failure(
+				'Invalid `engines` configuration: expected an array of engine IDs.'
+			);
+			process.exitCode = 1;
+			return;
+		}
+		const invalidEngines = status.engines.filter(
+			(engine) => engine !== 'chakra' && !isValidEngineId(engine)
+		);
+		if (invalidEngines.length > 0) {
+			log.failure(
+				`Unknown JavaScript engine(s): ${
+					invalidEngines.map((engine) => JSON.stringify(engine)).join(', ')
+				}. Valid engines are: ${[...validEngineIds].join(', ')}.`
+			);
+			process.exitCode = 1;
 			return;
 		}
 	}
@@ -187,7 +220,7 @@ const promptEngines = () => {
 		const installSpecificEngineVersion =
 			require('./shared/install-specific-version.js');
 		await installSpecificEngineVersion({
-			...require(`./engines/${engine}/index.js`),
+			...loadEngine(engine),
 			status: status,
 		});
 		return;
@@ -209,12 +242,12 @@ const promptEngines = () => {
 	const updateEngine = require('./shared/engine.js');
 	for (const engine of status.engines) {
 		if (engine === 'chakra') {
-			console.warn('Chakra is no longer supported. https://github.com/GoogleChromeLabs/jsvu/issues/160');
+			console.warn(CHAKRA_DEPRECATION_WARNING);
 			continue;
 		}
 		await updateEngine({
 			status: status,
-			...require(`./engines/${engine}/index.js`),
+			...loadEngine(engine),
 		});
 	}
 
