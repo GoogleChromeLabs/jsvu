@@ -45,7 +45,6 @@
 	"dependencies": {
 		"chalk": "^2.4.2",
 		"execa": "^2.0.4",
-		"extract-zip": "^1.6.7",
 		"fs-extra": "^8.1.0",
 		"glob": "^7.1.4",
 		"got": "^9.6.0",
@@ -55,9 +54,7 @@
 		"tempy": "^0.5.0",
 		"tildify": "^2.0.0",
 		"untildify": "^4.0.0",
-		"update-notifier": "^3.0.1"
-	},
-	"overrides": {
-		"yauzl": "^3.3.1"
+		"update-notifier": "^3.0.1",
+		"yauzl": "^3.4.0"
 	}
 }
