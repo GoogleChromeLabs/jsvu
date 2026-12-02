@@ -63,6 +63,14 @@ const isValidOsId = (value) => {
 	return typeof value === 'string' && validOsIds.has(value);
 };
 
+// Versions end up in download URLs and in the names of installed files and
+// directories (e.g. `quickjs-<version>`), so only allow characters that occur in
+// real engine versions (`7.2.502`, `2019-08-18`, `66.0b13`) and never a path
+// separator.
+const isValidVersion = (value) => {
+	return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]*$/.test(value);
+};
+
 const guessOs = () => {
 	const platform = getPlatform();
 	if (platform === 'mac') {
@@ -133,6 +141,11 @@ const promptEngines = () => {
 				process.exitCode = 1;
 				return;
 			}
+			if (!isValidVersion(version)) {
+				log.failure(`Invalid version: ${JSON.stringify(version)}.`);
+				process.exitCode = 1;
+				return;
+			}
 			status.engine = engine;
 			status.version = version;
 		}
@@ -177,7 +190,7 @@ const promptEngines = () => {
 		}
 	}
 
-	if (status.version !== undefined && typeof status.version !== 'string') {
+	if (status.version !== undefined && !isValidVersion(status.version)) {
 		log.failure(`Invalid version: ${JSON.stringify(status.version)}.`);
 		process.exitCode = 1;
 		return;
