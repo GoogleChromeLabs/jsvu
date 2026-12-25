@@ -29,7 +29,7 @@ const test = async ({ binary, alias }) => {
 		(await execa(`${jsvuBinPath}/${binary}`, [path])).stdout === 'Hi!'
 	);
 	console.assert(
-		(await execa(`${jsvuBinPath}/${alias}`, ['-e', program])).stdout === 'Hi!'
+		(await execa(`${jsvuBinPath}/${alias}`, ['-e', program.trim()])).stdout === 'Hi!'
 	);
 };
 

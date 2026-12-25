@@ -54,9 +54,9 @@ const getLatestVersion = (os) => {
 			});
 		}
 		case 'win64': {
-			// Builder name: WinCairo-64-bit-WKL-Release-Build
-			// https://build.webkit.org/#/builders/27
-			return getLatestRevisionFromBuilder(27);
+			// Builder name: Windows-64-bit-Release-Build
+			// https://build.webkit.org/#/builders/1192
+			return getLatestRevisionFromBuilder(1192);
 		}
 		case 'mac64':
 		case 'mac64arm': {

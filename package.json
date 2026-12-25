@@ -43,6 +43,7 @@
 		"v8"
 	],
 	"dependencies": {
+		"7zip-bin": "^5.2.0",
 		"chalk": "^2.4.2",
 		"execa": "^2.0.4",
 		"fs-extra": "^8.1.0",

@@ -26,7 +26,7 @@ const predictUrl = (version, os) => {
 			return `https://webkitgtk.org/jsc-built-products/x86_64/release/${version}@main.zip`;
 		}
 		case 'win64': {
-			return `https://s3-us-west-2.amazonaws.com/archives.webkit.org/wincairo-x86_64-release/${version}@main.zip`;
+			return `https://s3-us-west-2.amazonaws.com/archives.webkit.org/win-x86_64-release/${version}@main.zip`;
 		}
 		default: {
 			throw new Error(
