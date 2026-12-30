@@ -2,7 +2,7 @@
 
 // Checks that `jsvu <engine>@<version>` rejects versions that are not safe to
 // use in download URLs and in file/directory names, before any network access.
-// Run with: node --test test/
+// Run with: node --test test/cli-version.js
 
 const assert = require('node:assert');
 const { spawn, spawnSync } = require('node:child_process');
@@ -28,6 +28,24 @@ const run = (args) => withHome((env) => {
 		encoding: 'utf8',
 		timeout: 20000,
 	});
+});
+
+test('a bare engine name works like --engines=<name>', () => {
+	// Observe which engine is selected without downloading it.
+	const select = (arg) => withHome((env) => spawnSync(process.execPath, [
+		'-e', `
+			const update = require.resolve('./shared/engine.js');
+			require.cache[update] = {
+				loaded: true,
+				exports: ({ id }) => console.log('Updating ' + id),
+			};
+			require('./cli.js');
+		`, '--', cli, '--os=linux64', arg,
+	], { cwd: path.dirname(cli), env, encoding: 'utf8', timeout: 20000 }));
+	const result = select('v8');
+	assert.strictEqual(result.status, 0);
+	assert.match(result.stdout, /Updating v8/);
+	assert.strictEqual(result.stdout, select('--engines=v8').stdout);
 });
 
 for (const version of [

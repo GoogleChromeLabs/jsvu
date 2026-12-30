@@ -132,6 +132,9 @@ const promptEngines = () => {
 				enginesArg.split(',');
 			status.engines = engines;
 		}
+		else if (isValidEngineId(arg)) {
+			status.engines = [arg];
+		}
 		else if (arg.includes('@')) {
 			const separatorIndex = arg.indexOf('@');
 			const engine = arg.slice(0, separatorIndex);
@@ -154,7 +157,7 @@ const promptEngines = () => {
 			if (!wantsHelp) {
 				console.error('\nUnrecognized argument: ' + JSON.stringify(arg) + '\n');
 			}
-			console.log('[<engine>@<version>]');
+			console.log('[<engine> | <engine>@<version>]');
 			console.log(`[--os={${ osChoices.map((choice) => choice.value).join(',') },default}]`);
 			console.log(`[--engines={${ engineChoices.map((choice) => choice.value).join(',') }},…]`);
 
