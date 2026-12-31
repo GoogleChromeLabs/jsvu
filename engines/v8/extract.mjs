@@ -1,0 +1,58 @@
+// Copyright 2019 Google Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the “License”);
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// <https://apache.org/licenses/LICENSE-2.0>.
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an “AS IS” BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import path from 'node:path';
+
+import { Installer } from '../../shared/installer.mjs';
+import { unzip } from '../../shared/unzip.mjs';
+
+export const extract = async ({ filePath, binary, os }) => {
+	const tmpPath = path.dirname(filePath);
+	await unzip({
+		from: filePath,
+		to: tmpPath,
+	});
+	const installer = new Installer({
+		engine: binary,
+		path: tmpPath,
+	});
+	installer.installLibrary('icudtl.dat');
+	installer.installLibrary('natives_blob.bin');
+	installer.installLibrary('snapshot_blob.bin');
+	if (os.startsWith('win')) {
+		installer.installBinary(
+			{ 'd8.exe': `${binary}.exe` },
+			{ symlink: false }
+		);
+		installer.installScript({
+			name: `${binary}.cmd`,
+			generateScript: (targetPath) => {
+				return `
+					@echo off
+					"${targetPath}\\${binary}.exe" %*
+				`;
+			}
+		});
+	} else {
+		installer.installBinary({ 'd8': binary }, { symlink: false });
+		installer.installScript({
+			name: binary,
+			generateScript: (targetPath) => {
+				return `
+					#!/usr/bin/env bash
+					"${targetPath}/${binary}" "$@"
+				`;
+			}
+		});
+	}
+};
