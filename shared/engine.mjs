@@ -1,0 +1,82 @@
+// Copyright 2019 Google Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the “License”);
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// <https://apache.org/licenses/LICENSE-2.0>.
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an “AS IS” BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { assertValidEngineId } from './engines.mjs';
+import { setStatus } from './status.mjs';
+import { log } from './log.mjs';
+import { download } from './download.mjs';
+
+export const updateEngine = async ({ status, name, id, alias }) => {
+	assertValidEngineId(id);
+
+	const [
+		{ getLatestVersion },
+		{ predictUrl },
+		{ extract },
+		{ test },
+	] = await Promise.all([
+		import(`../engines/${id}/get-latest-version.mjs`),
+		import(`../engines/${id}/predict-url.mjs`),
+		import(`../engines/${id}/extract.mjs`),
+		import(`../engines/${id}/test.mjs`),
+	]);
+
+	try {
+
+		console.assert(status.os, '`status.os` is defined');
+
+		log.start(`Finding the latest ${name} version…`);
+		const version = await getLatestVersion(status.os);
+		log.updateSuccess(`Found latest ${name} version: v${version}.`);
+
+		if (status[id] === version) {
+			log.failure(`${name} v${version} is already installed.`);
+			return;
+		}
+
+		log.start(`Predicting URL…`);
+		const url = predictUrl(version, status.os);
+		log.updateSuccess(`URL: ${url}`);
+
+		log.start('Downloading…');
+		const filePath = await download(url);
+		log.updateSuccess(`Download completed.`);
+
+		log.start('Extracting…');
+		await extract({
+			filePath: filePath,
+			binary: id,
+			alias: alias,
+			os: status.os,
+		}); // Note: this adds output to the log.
+		log.success(`Extraction completed.`);
+
+		log.start('Testing…');
+		await test({
+			binary: id,
+			alias: alias,
+		});
+		log.updateSuccess('Testing completed.');
+
+		log.success(`${name} v${version} has been installed! 🎉`);
+
+		// Write version data to the status file, so we can later avoid
+		// reinstalling the same version.
+		status[id] = version;
+		setStatus(status);
+
+	} catch (error) {
+		log.failure(error);
+	}
+
+};
