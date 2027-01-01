@@ -11,6 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import { Installer } from '../../shared/installer.mjs';
@@ -66,16 +67,22 @@ export const extract = async ({ filePath, binary, alias, os }) => {
 		}
 		case 'win32':
 		case 'win64': {
+			// The Windows builder uses bin. Older WinCairo archives used bin64.
+			const directories = os === 'win64' ? ['bin', 'bin64'] : ['bin32'];
+			const directory = directories.find((dir) =>
+				existsSync(path.join(tmpPath, dir, 'jsc.exe'))
+			);
+			if (!directory) {
+				throw new Error('Could not find jsc.exe in the JavaScriptCore archive.');
+			}
 			const installer = new Installer({
 				engine: binary,
-				path: `${tmpPath}/bin${os === 'win64' ? '64' : '32'}`,
+				path: path.join(tmpPath, directory),
 			});
 			installer.installLibraryGlob('JavaScriptCore.resources/*');
 			installer.installLibraryGlob('*.dll');
 			installer.installLibraryGlob('*.pdb');
-			// One DLL that gets loaded by `jsc.exe`, `jscLib.dll`, depends on the
-			// filename of `jsc.exe`. Because of that, we avoid renaming `jsc.exe`
-			// to `javascriptcore.exe` on Windows.
+			// Older builds depend on the executable being named jsc.exe.
 			installer.installBinary('jsc.exe', { symlink: false });
 			installer.installScript({
 				name: `${binary}.cmd`,
@@ -88,7 +95,9 @@ export const extract = async ({ filePath, binary, alias, os }) => {
 					`;
 				}
 			});
-			console.log('NOTE: JavaScriptCore requires external dependencies to run on Windows. Please see README.md for details.');
+			if (directory !== 'bin') {
+				console.log('NOTE: JavaScriptCore requires external dependencies to run on Windows. Please see README.md for details.');
+			}
 			break;
 		}
 	}

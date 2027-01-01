@@ -24,7 +24,10 @@ export const predictUrl = (version, os) => {
 			return `https://webkitgtk.org/jsc-built-products/x86_64/release/${version}@main.zip`;
 		}
 		case 'win64': {
-			return `https://s3-us-west-2.amazonaws.com/archives.webkit.org/wincairo-x86_64-release/${version}@main.zip`;
+			// The first Windows build after WinCairo was 283630@main.
+			// https://build.webkit.org/#/builders/1192/builds/1
+			const platform = Number(version) < 283630 ? 'wincairo' : 'win';
+			return `https://s3-us-west-2.amazonaws.com/archives.webkit.org/${platform}-x86_64-release/${version}@main.zip`;
 		}
 		default: {
 			throw new Error(
