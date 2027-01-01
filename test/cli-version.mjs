@@ -15,7 +15,7 @@ const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
 const withHome = (callback) => {
 	const home = fs.mkdtempSync(path.join(os.tmpdir(), 'jsvu-test-'));
 	try {
-		return callback({ ...process.env, HOME: home, USERPROFILE: home });
+		return callback({ ...process.env, HOME: home, USERPROFILE: home, JSVU_HOME: '' });
 	} finally {
 		fs.rmSync(home, { recursive: true, force: true });
 	}
@@ -28,6 +28,47 @@ const run = (args) => withHome((env) => {
 		timeout: 20000,
 	});
 });
+
+test('an empty JSVU_HOME uses ~/.jsvu', () => withHome((env) => {
+	const result = spawnSync(process.execPath, [cli, '--help'], { env, encoding: 'utf8' });
+	assert.strictEqual(result.status, 0, result.stderr);
+	assert.ok(fs.existsSync(path.join(env.HOME, '.jsvu', 'bin')));
+}));
+
+test('JSVU_HOME keeps engine files, launchers and status together', () => withHome((env) => {
+	const directory = process.platform === 'win32' ? 'tools $HOME' : 'tools $HOME\tjs';
+	const root = path.join(env.HOME, directory);
+	const file = path.join(env.HOME, 'download');
+	fs.writeFileSync(file, '#!/bin/sh\necho installed\n');
+	const result = spawnSync(process.execPath, [
+		'--input-type=module',
+		'-e', `
+			import { setStatus } from './shared/status.mjs';
+			import { extract } from './engines/quickjs/extract.mjs';
+			const os = process.platform === 'win32' ? 'win64' : 'linux64';
+			setStatus({ os, engines: ['quickjs'] });
+			await extract({ filePath: process.argv[1], binary: 'quickjs', os });
+		`, file,
+	], {
+		cwd: path.dirname(cli),
+		env: { ...env, JSVU_HOME: root },
+		encoding: 'utf8',
+	});
+	assert.strictEqual(result.status, 0, result.stderr);
+	assert.ok(!fs.existsSync(path.join(env.HOME, '.jsvu')));
+	const status = JSON.parse(fs.readFileSync(path.join(root, 'status.json'), 'utf8'));
+	assert.deepStrictEqual(status.engines, ['quickjs']);
+	const windows = process.platform === 'win32';
+	const binary = path.join(root, 'engines', 'quickjs', windows ? 'qjs.exe' : 'qjs');
+	const launcher = path.join(root, 'bin', windows ? 'quickjs.cmd' : 'quickjs');
+	assert.ok(fs.existsSync(binary));
+	assert.ok(fs.existsSync(launcher));
+	if (!windows) {
+		const output = spawnSync(launcher, { encoding: 'utf8', cwd: env.HOME });
+		assert.strictEqual(output.status, 0, output.stderr);
+		assert.strictEqual(output.stdout.trim(), 'installed');
+	}
+}));
 
 test('a bare engine name works like --engines=<name>', () => {
 	// Observe which engine is selected without downloading it.
