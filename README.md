@@ -22,6 +22,15 @@ Modify your dotfiles (e.g. `~/.bashrc`) to add `~/.jsvu/bin` to your `PATH`:
 export PATH="${HOME}/.jsvu/bin:${PATH}"
 ```
 
+To install elsewhere, set `JSVU_HOME` and add its `bin` directory to your `PATH` instead:
+
+```sh
+export JSVU_HOME="${HOME}/tools/jsvu"
+export PATH="${JSVU_HOME}/bin:${PATH}"
+```
+
+_jsvu_ keeps engines, launchers, and `status.json` together in this directory. Changing `JSVU_HOME` selects a separate installation. It doesn’t move an existing one.
+
 Then, run `jsvu`:
 
 ```sh
@@ -161,7 +170,7 @@ jsvu v8@7.2
 
 ## Security considerations
 
-_jsvu_ avoids the need for `sudo` privileges by installing everything in `~/.jsvu/bin` rather than, say, `/usr/bin`.
+_jsvu_ avoids the need for `sudo` privileges by installing launchers in `~/.jsvu/bin` by default rather than, say, `/usr/bin`.
 
 _jsvu_ downloads files over HTTPS, and only uses URLs that are controlled by the creators of the JavaScript engine or, in the case of JavaScriptCore on Linux, the port maintainers.
 

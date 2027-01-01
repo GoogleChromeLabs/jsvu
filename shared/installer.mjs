@@ -136,12 +136,13 @@ class Installer {
 	installScript({ name, alias, symlink, generateScript }) {
 		const to = `${jsvuBinPath}/${name}`;
 		console.log(`Installing wrapper script to ${tildify(to)}…`);
+		// Unix launchers interpolate the install path inside double quotes.
 		const wrapperPath = process.platform === 'win32' ?
 			`%~dp0\\..\\${this.targetRelPath}` :
-			this.targetPath;
+			this.targetPath.replace(/["$`\\]/g, '\\$&');
 		const contents = generateScript(wrapperPath)
 			.trimStart()
-			.replaceAll('\t', '');
+			.replace(/^\t+/gm, '');
 		fse.removeSync(to);
 		fse.writeFileSync(to, contents);
 		fse.chmodSync(to, 0o555);

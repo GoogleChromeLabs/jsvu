@@ -11,10 +11,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import path from 'node:path';
+
 import untildify from 'untildify';
 
+const jsvuPath = path.resolve(untildify(process.env.JSVU_HOME || '~/.jsvu'));
+
 export const config = {
-	path: untildify('~/.jsvu'),
-	binPath: untildify('~/.jsvu/bin'),
+	path: jsvuPath,
+	binPath: path.join(jsvuPath, 'bin'),
 	os: 'mac',
 };
