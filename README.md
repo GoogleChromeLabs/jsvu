@@ -45,9 +45,10 @@ To update the installed JavaScript engines later on, just run `jsvu` again.
 | [**V8 debug**][v8]        | `v8-debug`                | ✅      | ✅         | ✅      | ✅               | ✅        | ✅        |
 | [**XS**][xs]              | `xs`                      | ✅      | ✅         | ❌      | ✅               | ❌        | ✅        |
 
-<sup>\*</sup> JavaScriptCore requires external dependencies to run on Windows:
+<sup>\*</sup> On 64-bit Windows, _jsvu_ installs the DLLs bundled with current JavaScriptCore builds. Older builds may need additional dependencies.
+
 - On 32-bit Windows, install [iTunes](https://www.apple.com/itunes/download/).
-- On 64-bit Windows, download the latest [`WebKitRequirements`](https://github.com/WebKitForWindows/WebKitRequirements/releases) and add its `bin64` directory to your `PATH`.
+- For older 64-bit WinCairo builds, download the latest [`WebKitRequirements`](https://github.com/WebKitForWindows/WebKitRequirements/releases) and add its `bin64` directory to your `PATH`.
 
 [graaljs]: https://github.com/oracle/graaljs
 [hermes]: https://github.com/facebook/hermes/issues/17

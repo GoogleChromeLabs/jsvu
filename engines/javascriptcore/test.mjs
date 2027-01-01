@@ -21,7 +21,8 @@ const jsvuBinPath = config.binPath;
 
 export const test = async ({ binary, alias }) => {
 	const path = temporaryFile();
-	const program = `print('Hi!');\n`;
+	// Windows .cmd wrappers cannot accept line breaks in the -e argument.
+	const program = `print('Hi!');`;
 	await fs.writeFile(path, program);
 	console.assert(
 		(await execa(`${jsvuBinPath}/${binary}`, [path])).stdout === 'Hi!'
