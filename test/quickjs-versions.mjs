@@ -1,7 +1,6 @@
 // Run with: node --test test/quickjs-versions.mjs
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,14 +19,21 @@ test('installs QuickJS versions alongside the main binary', {
 	// The installer reads the paths from the config when it is first imported.
 	const { extract } = await import('../engines/quickjs/extract.mjs');
 
+	const download = path.join(home, 'download');
+	fs.mkdirSync(download);
 	const binaries = ['quickjs-0.10.0', 'quickjs', 'quickjs-0.11.0'];
 	for (const binary of binaries) {
-		const filePath = path.join(home, 'download');
-		fs.writeFileSync(filePath, `#!/bin/sh\necho ${binary}\n`);
+		const filePath = path.join(download, 'qjs-linux-x86_64');
+		fs.writeFileSync(filePath, binary);
 		await extract({ filePath, binary, os: 'linux64' });
 	}
 
-	const run = (name) => execFileSync(path.join(config.binPath, name), { encoding: 'utf8' }).trim();
-	for (const binary of binaries) assert.equal(run(binary), binary);
-	assert.equal(run('qjs'), 'quickjs');
+	for (const binary of binaries) {
+		const installed = path.join(home, 'engines', binary, 'qjs');
+		assert.equal(fs.readFileSync(installed, 'utf8'), binary);
+		const wrapper = fs.readFileSync(path.join(config.binPath, binary), 'utf8');
+		assert.ok(wrapper.includes(`"${installed}" "$@"`));
+	}
+	// No shared `qjs` symlink, which would belong to only one of the versions.
+	assert.deepEqual(fs.readdirSync(config.binPath).sort(), [...binaries].sort());
 });

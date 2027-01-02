@@ -46,7 +46,7 @@ export const extract = async ({ filePath, binary, os }) => {
 		case 'linux64': {
 			installer.installBinary(
 				{ [`${bin}`]: 'qjs' },
-				{ symlink: binary === 'quickjs' }
+				{ symlink: false }
 			);
 			installer.installScript({
 				name: binary,
